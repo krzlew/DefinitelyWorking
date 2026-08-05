@@ -1,3 +1,6 @@
 # Build output
 AntiIdle.exe
 *.pdb
+bin/
+obj/
+dist/

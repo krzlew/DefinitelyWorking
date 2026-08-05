@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Targets .NET Framework 4.8, which is present on every modern Windows install,
+    so the output needs no runtime to be installed alongside it.
+
+    Microsoft.NETFramework.ReferenceAssemblies supplies the net48 reference
+    assemblies as a NuGet package, which is what lets this build on Linux (and
+    therefore in CI) with the standard .NET SDK. The result is byte-for-byte the
+    same size as a local csc.exe build - same Roslyn compiler, same target.
+
+    This file exists for CI. For a local build, build.sh / build.cmd invoke
+    csc.exe directly and need no SDK or NuGet at all.
+  -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>AntiIdle</AssemblyName>
+    <RootNamespace>AntiIdle</RootNamespace>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Optimize>true</Optimize>
+    <DebugType>none</DebugType>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>

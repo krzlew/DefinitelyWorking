@@ -27,6 +27,10 @@ actually typing or dragging, the app does nothing at all.
 keyboard, so essentially nothing is bound to it. Mouse movement was avoided (it breaks
 drags and precision work) as was Scroll Lock (visible toggle state and a keyboard LED).
 
+## Download
+
+Grab `AntiIdle.exe` from the [latest release](../../releases) — nothing to install.
+
 ## Build
 
 From WSL:
@@ -41,7 +45,26 @@ From Windows:
 build.cmd
 ```
 
-Both produce `AntiIdle.exe` next to the source.
+Both invoke the `csc.exe` bundled with .NET Framework 4.x and produce `AntiIdle.exe`
+next to the source. No SDK, no NuGet, no project file involved.
+
+`AntiIdle.csproj` exists only for CI, where the .NET SDK cross-builds the same `net48`
+target on Linux using the `Microsoft.NETFramework.ReferenceAssemblies` package. Both
+routes use the same Roslyn compiler and produce an identically sized binary.
+
+## Releasing
+
+`.gitea/workflows/release.yml` builds and publishes on any `v*` tag:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+The workflow compiles in the official `mcr.microsoft.com/dotnet/sdk:8.0` image, creates
+a Gitea release, and attaches `AntiIdle.exe`. It uses no third-party actions — checkout
+and release are plain `git` and `curl` against the Gitea API — so it works even when the
+server can't reach github.com.
 
 ## Use
 
