@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build AntiIdle.exe from WSL using the C# compiler that ships with Windows.
+# Build DefinitelyWorking.exe from WSL using the C# compiler that ships with Windows.
 #
 # csc.exe is a Windows binary and does not understand WSL paths, so we stage the
 # build in a directory on the Windows filesystem and copy the result back.
@@ -15,10 +15,10 @@ if [[ ! -x "$CSC" ]]; then
     exit 1
 fi
 
-WORK="$(mktemp -d "${TEMP:-/mnt/c/Windows/Temp}/antiidle.XXXXXX")"
+WORK="$(mktemp -d "${TEMP:-/mnt/c/Windows/Temp}/definitelyworking.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
-cp "$SRC_DIR/AntiIdle.cs" "$WORK/"
+cp "$SRC_DIR/DefinitelyWorking.cs" "$WORK/"
 
 WORK_WIN="$(wslpath -w "$WORK")"
 
@@ -32,9 +32,9 @@ WORK_WIN="$(wslpath -w "$WORK")"
     /r:System.dll \
     /r:System.Drawing.dll \
     /r:System.Windows.Forms.dll \
-    "/out:${WORK_WIN}\\AntiIdle.exe" \
-    "${WORK_WIN}\\AntiIdle.cs"
+    "/out:${WORK_WIN}\\DefinitelyWorking.exe" \
+    "${WORK_WIN}\\DefinitelyWorking.cs"
 
-cp "$WORK/AntiIdle.exe" "$SRC_DIR/AntiIdle.exe"
+cp "$WORK/DefinitelyWorking.exe" "$SRC_DIR/DefinitelyWorking.exe"
 
-echo "built: $SRC_DIR/AntiIdle.exe"
+echo "built: $SRC_DIR/DefinitelyWorking.exe"

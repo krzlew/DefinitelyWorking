@@ -1,4 +1,4 @@
-# AntiIdle
+# DefinitelyWorking
 
 A ~9 KB Windows tray app that stops your machine from *looking* idle: no Slack/Teams
 "away" status, no screen blanking, no sleep.
@@ -12,24 +12,25 @@ Two independent mechanisms, because they solve different halves of the problem:
 
 | Problem | Mechanism |
 | --- | --- |
-| Slack/Teams marks you *away* | A synthetic `F15` keystroke via `SendInput`, which resets the OS idle timer that chat apps poll through `GetLastInputInfo` |
+| Slack/Teams marks you *away* | A synthetic zero-distance mouse move via `SendInput`, which resets the OS idle timer that chat apps poll through `GetLastInputInfo` |
 | Screen turns off / PC sleeps | `SetThreadExecutionState(ES_CONTINUOUS \| ES_DISPLAY_REQUIRED \| ES_SYSTEM_REQUIRED)` |
 
-The power API is invisible to Slack, and the keystroke wouldn't state your intent to the
+The power API is invisible to Slack, and the input nudge wouldn't state your intent to the
 power manager — so both are needed.
 
 **The nudge only fires when you are genuinely idle.** Every 10 s the app asks the OS how
-long since the last real input; only past 55 s does it send a keystroke. Since `SendInput`
+long since the last real input; only past 55 s does it send a nudge. Since `SendInput`
 itself resets that counter, the next nudge can't happen for another 55 s. While you're
 actually typing or dragging, the app does nothing at all.
 
-`F15` is used because it's addressable by the keyboard API but exists on no physical
-keyboard, so essentially nothing is bound to it. Mouse movement was avoided (it breaks
-drags and precision work) as was Scroll Lock (visible toggle state and a keyboard LED).
+The nudge is a relative mouse move of `0, 0`: it counts as input, but the cursor
+doesn't move and nothing reaches the focused window. Earlier versions pressed `F15`
+instead, which Windows Terminal forwards as an escape sequence — shells that don't bind
+it would print a stray `~`.
 
 ## Download
 
-Grab `AntiIdle.exe` from the [latest release](../../releases) — nothing to install.
+Grab `DefinitelyWorking.exe` from the [latest release](../../releases) — nothing to install.
 
 ## Build
 
@@ -45,30 +46,28 @@ From Windows:
 build.cmd
 ```
 
-Both invoke the `csc.exe` bundled with .NET Framework 4.x and produce `AntiIdle.exe`
+Both invoke the `csc.exe` bundled with .NET Framework 4.x and produce `DefinitelyWorking.exe`
 next to the source. No SDK, no NuGet, no project file involved.
 
-`AntiIdle.csproj` exists only for CI, where the .NET SDK cross-builds the same `net48`
+`DefinitelyWorking.csproj` exists only for CI, where the .NET SDK cross-builds the same `net48`
 target on Linux using the `Microsoft.NETFramework.ReferenceAssemblies` package. Both
 routes use the same Roslyn compiler and produce an identically sized binary.
 
 ## Releasing
 
-`.gitea/workflows/release.yml` builds and publishes on any `v*` tag:
+`.github/workflows/release.yml` builds and publishes on any `v*` tag:
 
 ```bash
 git tag v1.0.0
 git push origin v1.0.0
 ```
 
-The workflow compiles in the official `mcr.microsoft.com/dotnet/sdk:8.0` image, creates
-a Gitea release, and attaches `AntiIdle.exe`. It uses no third-party actions — checkout
-and release are plain `git` and `curl` against the Gitea API — so it works even when the
-server can't reach github.com.
+The workflow cross-builds the `net48` target with the .NET SDK on `ubuntu-latest`,
+creates a GitHub release, and attaches `DefinitelyWorking.exe`.
 
 ## Use
 
-Run `AntiIdle.exe`. A green dot appears in the system tray — that's the whole UI.
+Run `DefinitelyWorking.exe`. A green dot appears in the system tray — that's the whole UI.
 
 - **Right-click → Active** toggles it on/off (grey dot = paused)
 - **Double-click** the icon does the same
@@ -78,11 +77,11 @@ Run `AntiIdle.exe`. A green dot appears in the system tray — that's the whole 
 It starts active. Only one instance can run at a time; launching a second exits silently.
 
 To launch it at logon, press `Win+R`, run `shell:startup`, and drop a shortcut to
-`AntiIdle.exe` in the folder that opens.
+`DefinitelyWorking.exe` in the folder that opens.
 
 ## Tuning
 
-Two constants at the top of `AntiIdleContext` in `AntiIdle.cs`:
+Two constants at the top of `DefinitelyWorkingContext` in `DefinitelyWorking.cs`:
 
 ```csharp
 private const int IdleThresholdSeconds = 55;   // how idle before nudging
@@ -100,7 +99,7 @@ Check the power hold from an **elevated** PowerShell:
 powercfg /requests
 ```
 
-`DISPLAY:` and `SYSTEM:` should each list `[PROCESS] \Device\...\AntiIdle.exe`. Pause the
+`DISPLAY:` and `SYSTEM:` should each list `[PROCESS] \Device\...\DefinitelyWorking.exe`. Pause the
 app from the tray menu and re-run — both entries should disappear.
 
 Check the nudge by leaving the machine alone and polling the OS idle counter:

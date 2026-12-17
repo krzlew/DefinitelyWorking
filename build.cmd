@@ -1,5 +1,5 @@
 @echo off
-REM Build AntiIdle.exe natively on Windows using the compiler that ships with
+REM Build DefinitelyWorking.exe natively on Windows using the compiler that ships with
 REM .NET Framework 4.x. No SDK or NuGet required.
 
 setlocal
@@ -12,7 +12,7 @@ if not exist "%CSC%" (
 
 "%CSC%" /nologo /target:winexe /optimize+ /platform:anycpu ^
     /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll ^
-    /out:"%~dp0AntiIdle.exe" "%~dp0AntiIdle.cs"
+    /out:"%~dp0DefinitelyWorking.exe" "%~dp0DefinitelyWorking.cs"
 
 if errorlevel 1 exit /b 1
-echo built: %~dp0AntiIdle.exe
+echo built: %~dp0DefinitelyWorking.exe

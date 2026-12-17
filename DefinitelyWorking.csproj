@@ -17,8 +17,8 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net48</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
-    <AssemblyName>AntiIdle</AssemblyName>
-    <RootNamespace>AntiIdle</RootNamespace>
+    <AssemblyName>DefinitelyWorking</AssemblyName>
+    <RootNamespace>DefinitelyWorking</RootNamespace>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Optimize>true</Optimize>
     <DebugType>none</DebugType>

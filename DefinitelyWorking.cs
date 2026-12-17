@@ -1,7 +1,8 @@
-// AntiIdle - keeps Windows (and chat apps) from thinking you are idle.
+// DefinitelyWorking - keeps Windows (and chat apps) from thinking you are idle.
 //
 // Two independent mechanisms:
-//   1. A synthetic F15 keystroke resets the OS idle timer that Slack/Teams poll.
+//   1. A synthetic zero-distance mouse move resets the OS idle timer that
+//      Slack/Teams poll.
 //   2. SetThreadExecutionState tells Windows not to blank the display or sleep.
 //
 // Build: see build.sh (WSL) or build.cmd (Windows).
@@ -12,7 +13,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace AntiIdle
+namespace DefinitelyWorking
 {
     internal static class Native
     {
@@ -43,9 +44,8 @@ namespace AntiIdle
 
         // --- synthetic input ---
 
-        private const int INPUT_KEYBOARD = 1;
-        private const uint KEYEVENTF_KEYUP = 0x0002;
-        private const ushort VK_F15 = 0x7E;
+        private const int INPUT_MOUSE = 0;
+        private const uint MOUSEEVENTF_MOVE = 0x0001;
 
         [StructLayout(LayoutKind.Sequential)]
         private struct KEYBDINPUT
@@ -98,19 +98,20 @@ namespace AntiIdle
         private static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
 
         /// <summary>
-        /// Sends F15 down + up. F15 is addressable by the keyboard API but present on
-        /// no physical keyboard, so effectively nothing is bound to it.
+        /// Injects a relative mouse move of zero distance. It counts as user input,
+        /// so it resets the idle timer, but the cursor does not move and no key
+        /// reaches the focused window. (An earlier F15 keystroke did: terminals
+        /// such as Windows Terminal encode it as an escape sequence, and shells
+        /// that do not bind it echo a stray "~".)
         /// </summary>
         public static bool Nudge()
         {
-            INPUT[] inputs = new INPUT[2];
+            INPUT[] inputs = new INPUT[1];
 
-            inputs[0].type = INPUT_KEYBOARD;
-            inputs[0].u.ki.wVk = VK_F15;
-
-            inputs[1].type = INPUT_KEYBOARD;
-            inputs[1].u.ki.wVk = VK_F15;
-            inputs[1].u.ki.dwFlags = KEYEVENTF_KEYUP;
+            inputs[0].type = INPUT_MOUSE;
+            inputs[0].u.mi.dx = 0;
+            inputs[0].u.mi.dy = 0;
+            inputs[0].u.mi.dwFlags = MOUSEEVENTF_MOVE;
 
             return SendInput((uint)inputs.Length, inputs, Marshal.SizeOf(typeof(INPUT))) == inputs.Length;
         }
@@ -135,7 +136,7 @@ namespace AntiIdle
         public static extern bool DestroyIcon(IntPtr hIcon);
     }
 
-    internal sealed class AntiIdleContext : ApplicationContext
+    internal sealed class DefinitelyWorkingContext : ApplicationContext
     {
         // Slack goes away after ~10 min, Teams after ~5 min, screensavers typically
         // after 10-15. Nudging every ~55 s sits comfortably under all of them.
@@ -150,7 +151,7 @@ namespace AntiIdle
 
         private bool _active = true;
 
-        public AntiIdleContext()
+        public DefinitelyWorkingContext()
         {
             _iconActive = MakeDotIcon(Color.FromArgb(0x3F, 0xB9, 0x50));
             _iconPaused = MakeDotIcon(Color.FromArgb(0x88, 0x8C, 0x90));
@@ -167,7 +168,7 @@ namespace AntiIdle
             _tray = new NotifyIcon();
             _tray.Icon = _iconActive;
             _tray.ContextMenuStrip = menu;
-            _tray.Text = "AntiIdle";
+            _tray.Text = "DefinitelyWorking";
             _tray.DoubleClick += OnToggle;
             _tray.Visible = true;
 
@@ -238,8 +239,8 @@ namespace AntiIdle
         {
             // NotifyIcon.Text is capped at 63 chars; this stays well under.
             _tray.Text = _active
-                ? string.Format("AntiIdle - active (idle {0}s)", Native.IdleMilliseconds() / 1000)
-                : "AntiIdle - paused";
+                ? string.Format("DefinitelyWorking - active (idle {0}s)", Native.IdleMilliseconds() / 1000)
+                : "DefinitelyWorking - paused";
         }
 
         private void OnExit(object sender, EventArgs e)
@@ -308,14 +309,14 @@ namespace AntiIdle
         private static void Main()
         {
             bool createdNew;
-            using (new Mutex(true, @"Local\AntiIdle", out createdNew))
+            using (new Mutex(true, @"Local\DefinitelyWorking", out createdNew))
             {
                 if (!createdNew)
                     return; // Already running - exit silently.
 
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
-                Application.Run(new AntiIdleContext());
+                Application.Run(new DefinitelyWorkingContext());
             }
         }
     }

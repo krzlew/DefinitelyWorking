@@ -1,0 +1,47 @@
+name: Build and Release
+
+# Tag a commit to publish a release:
+#   git tag v1.0.0 && git push origin v1.0.0
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    # The .NET SDK on ubuntu-latest cross-builds the net48 target using the
+    # reference assemblies package in DefinitelyWorking.csproj.
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build
+        run: |
+          dotnet publish DefinitelyWorking.csproj -c Release -o dist
+          ls -la dist/DefinitelyWorking.exe
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DefinitelyWorking
+          path: dist/DefinitelyWorking.exe
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/DefinitelyWorking.exe \
+            --title "$GITHUB_REF_NAME" \
+            --notes "Download \`DefinitelyWorking.exe\` below and run it - a green dot appears in the system tray. Right-click to pause or exit.
+
+          Requires nothing to be installed: it targets .NET Framework 4.8, which ships with Windows."
